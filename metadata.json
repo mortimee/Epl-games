@@ -1,0 +1,6 @@
+{
+  "name": "Touchline",
+  "description": "An English Premier League football game featuring live playable 11-a-side matches, penalty shootouts, a 38-week season campaign, and realistic player statistics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
