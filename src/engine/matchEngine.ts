@@ -258,6 +258,7 @@ export class FootballMatchEngine {
   private onMatchComplete: (result: MatchResult) => void;
   private lastHudPush = 0;
   private resultEmitted = false;
+  private debugOverlay = false;
 
   constructor(
     homeClub: Club,
@@ -1568,6 +1569,92 @@ export class FootballMatchEngine {
     });
   }
 
+  public setDebugOverlay(enabled: boolean) {
+    this.debugOverlay = enabled;
+  }
+
+  public isDebugOverlayEnabled(): boolean {
+    return this.debugOverlay;
+  }
+
+  public debugAddGoal(team: 'home' | 'away') {
+    if (this.phase === 'fulltime') return;
+    const attackingRight = this.attackingRight(team);
+    const side: 'left' | 'right' = attackingRight ? 'right' : 'left';
+    const striker =
+      this.players
+        .filter((p) => p.team === team && !p.isGk)
+        .sort((a, b) => b.homeAnchorX - a.homeAnchorX)[0] || this.players[0];
+    if (striker) {
+      this.ball.lastTouchTeam = team;
+      this.ball.lastTouchPlayerId = striker.data.id;
+    }
+    this.registerGoal(team, side);
+  }
+
+  public debugSetClockMinute(targetMinute: number) {
+    const clamped = clamp(targetMinute, 1, 89);
+    const halfDur = this.totalRealMatchSeconds / 2;
+    if (clamped <= 45) {
+      this.half = 1;
+      this.matchSecondsElapsed = ((clamped - 1) / 45) * halfDur;
+      if (this.phase === 'halftime' || this.phase === 'kickoff') {
+        this.phase = 'first_half';
+      }
+    } else {
+      this.half = 2;
+      this.matchSecondsElapsed = halfDur + ((clamped - 46) / 45) * halfDur;
+      if (this.phase === 'halftime' || this.phase === 'kickoff') {
+        this.phase = 'second_half';
+      }
+    }
+    this.setBanner(null, null, null);
+    this.pushHud(true);
+  }
+
+  public debugRefillStamina() {
+    for (const p of this.players) {
+      p.stamina = 100;
+    }
+    this.pushHud(true);
+  }
+
+  public getDebugState() {
+    const ctrl = this.getControlledPlayer();
+    const owner = this.getBallOwner();
+    return {
+      phase: this.phase,
+      half: this.half,
+      minute: this.getMinute(),
+      score: `${this.homeScore}-${this.awayScore}`,
+      simMode: this.isSimMode,
+      simSpeed: this.simSpeed,
+      paused: this.paused,
+      mentality: this.userMentality,
+      ball: {
+        x: Math.round(this.ball.x),
+        y: Math.round(this.ball.y),
+        z: Math.round(this.ball.z),
+        vx: Math.round(this.ball.vx),
+        vy: Math.round(this.ball.vy),
+        owner: owner?.data.shortName || null,
+      },
+      controlled: ctrl
+        ? {
+            name: ctrl.data.shortName,
+            number: ctrl.data.number,
+            x: Math.round(ctrl.x),
+            y: Math.round(ctrl.y),
+            stamina: Math.round(ctrl.stamina),
+            pace: ctrl.data.attributes.pace,
+            shooting: ctrl.data.attributes.shooting,
+            dribbling: ctrl.data.attributes.dribbling,
+          }
+        : null,
+      entities: this.players.length + this.particles.length,
+    };
+  }
+
   public render(ctx: CanvasRenderingContext2D) {
     ctx.save();
     if (this.cameraShake > 0.2) {
@@ -1719,6 +1806,86 @@ export class FootballMatchEngine {
     }
     ctx.globalAlpha = 1;
 
+    // 9. Optional live debug overlay (anchors, velocity vectors, tackle/GK hitboxes)
+    if (this.debugOverlay) {
+      this.renderDebugOverlay(ctx);
+    }
+
+    ctx.restore();
+  }
+
+  private renderDebugOverlay(ctx: CanvasRenderingContext2D) {
+    ctx.save();
+    for (const p of this.players) {
+      const anchor = this.anchorToWorld(p.team, p.homeAnchorX, p.homeAnchorY);
+      const col = p.team === 'home' ? 'rgba(16, 185, 129, 0.55)' : 'rgba(245, 158, 11, 0.55)';
+
+      // Formation anchor tether line
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(anchor.x, anchor.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Anchor dot
+      ctx.fillStyle = col;
+      ctx.fillRect(anchor.x - 2, anchor.y - 2, 4, 4);
+
+      // Velocity vector arrow
+      if (Math.hypot(p.vx, p.vy) > 6) {
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(p.x + p.vx * 0.22, p.y + p.vy * 0.22);
+        ctx.stroke();
+      }
+
+      // Hitbox / GK save reach radius
+      if (p.isGk) {
+        const reach = 20 + ((p.data.attributes.gk || 78) / 100) * 16;
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.65)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, reach, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (p.id === this.controlledId) {
+        ctx.strokeStyle = 'rgba(16, 185, 129, 0.65)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 36, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
+    // Ball velocity vector + coordinates
+    ctx.strokeStyle = '#f43f5e';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(this.ball.x, this.ball.y);
+    ctx.lineTo(this.ball.x + this.ball.vx * 0.18, this.ball.y + this.ball.vy * 0.18);
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(11,15,20,0.85)';
+    ctx.fillRect(FIELD_LEFT + 6, FIELD_TOP + 6, 224, 38);
+    ctx.fillStyle = '#10b981';
+    ctx.font = '600 10px "JetBrains Mono", monospace';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillText(
+      `DEBUG BALL (${Math.round(this.ball.x)}, ${Math.round(this.ball.y)}, z:${Math.round(this.ball.z)})`,
+      FIELD_LEFT + 12,
+      FIELD_TOP + 12
+    );
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillText(
+      `VEL (${Math.round(this.ball.vx)}, ${Math.round(this.ball.vy)}) · ${this.phase}`,
+      FIELD_LEFT + 12,
+      FIELD_TOP + 27
+    );
     ctx.restore();
   }
 

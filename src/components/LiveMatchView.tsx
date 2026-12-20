@@ -25,6 +25,7 @@ import {
 import { ClubCrest } from './ClubCrest';
 import { PlayerAvatar } from './PlayerAvatar';
 import { soundEngine } from '../audio/soundEngine';
+import { debugLogger } from '../utils/debugLog';
 
 interface LiveMatchViewProps {
   homeClub: Club;
@@ -36,6 +37,7 @@ interface LiveMatchViewProps {
   onComplete: (result: MatchResult) => void;
   onPlayAgain: () => void;
   onOpenSeason?: () => void;
+  onEngineChange?: (engine: FootballMatchEngine | null) => void;
 }
 
 const MENTALITIES: Mentality[] = ['Defensive', 'Balanced', 'Attacking', 'Gegenpress'];
@@ -50,6 +52,7 @@ export const LiveMatchView: React.FC<LiveMatchViewProps> = ({
   onComplete,
   onPlayAgain,
   onOpenSeason,
+  onEngineChange,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const engineRef = useRef<FootballMatchEngine | null>(null);
@@ -85,11 +88,20 @@ export const LiveMatchView: React.FC<LiveMatchViewProps> = ({
       (res) => {
         if (completedRef.current) return;
         completedRef.current = res;
+        debugLogger.info(
+          'match',
+          `FT ${homeClub.code} ${res.homeGoals}-${res.awayGoals} ${awayClub.code} (${res.wasSimulated ? 'sim' : 'live'})`
+        );
         setFinalResult(res);
         onComplete(res);
       }
     );
     engineRef.current = engine;
+    onEngineChange?.(engine);
+    debugLogger.info(
+      'match',
+      `Kickoff ${homeClub.code} vs ${awayClub.code} (${config.difficulty}, ${config.matchLength}m)`
+    );
 
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');
@@ -110,6 +122,7 @@ export const LiveMatchView: React.FC<LiveMatchViewProps> = ({
     return () => {
       cancelAnimationFrame(rafId);
       engineRef.current = null;
+      onEngineChange?.(null);
     };
     // Intentionally re-init only when matchup/mode changes
     // eslint-disable-next-line react-hooks/exhaustive-deps

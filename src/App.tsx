@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Bug } from 'lucide-react';
 import {
   ActiveMatchState,
   AppView,
@@ -14,6 +15,8 @@ import {
   createNewSeason,
   simulateRestOfMatchday,
 } from './utils/seasonEngine';
+import { debugLogger } from './utils/debugLog';
+import { FootballMatchEngine } from './engine/matchEngine';
 import { MatchHubView } from './components/MatchHubView';
 import { LiveMatchView } from './components/LiveMatchView';
 import { SeasonView } from './components/SeasonView';
@@ -21,6 +24,7 @@ import { ClubsView } from './components/ClubsView';
 import { PlayersView } from './components/PlayersView';
 import { PenaltyShootoutView } from './components/PenaltyShootoutView';
 import { PWAInstallButton } from './components/PWAInstallButton';
+import { DebugPanel } from './components/DebugPanel';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 
 const STORAGE_KEY = 'touchline_epl_season_v1';
@@ -54,6 +58,20 @@ export default function App() {
   const [season, setSeason] = useState<SeasonSave>(loadInitialSeason);
   const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null);
   const [matchKey, setMatchKey] = useState(0);
+  const [debugOpen, setDebugOpen] = useState(false);
+  const activeEngineRef = useRef<FootballMatchEngine | null>(null);
+
+  useEffect(() => {
+    debugLogger.installGlobalHandlers();
+    const onShortcut = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.code === 'KeyD') {
+        e.preventDefault();
+        setDebugOpen((v) => !v);
+      }
+    };
+    window.addEventListener('keydown', onShortcut);
+    return () => window.removeEventListener('keydown', onShortcut);
+  }, []);
 
   const [activeMatch, setActiveMatch] = useState<ActiveMatchState>({
     status: 'idle',
@@ -248,6 +266,9 @@ export default function App() {
               setActiveMatch((prev) => ({ ...prev, status: 'idle' }));
               setView('season');
             }}
+            onEngineChange={(eng) => {
+              activeEngineRef.current = eng;
+            }}
           />
         ) : view === 'match' ? (
           <MatchHubView
@@ -286,14 +307,50 @@ export default function App() {
       {!isPlayingMatch && (
         <footer className="mt-16 border-t border-[#1c2633] py-6">
           <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center justify-between gap-4 px-4 text-xs text-slate-500 sm:px-6">
-            <span>Touchline · English Premier League Football Game</span>
-            <div className="flex items-center gap-4">
-              <span className="hidden sm:inline">Progress saved locally in your browser</span>
+            <span>Touchline · Debug Build · English Premier League</span>
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => setDebugOpen((v) => !v)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#232f3e] bg-[#121821] px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:bg-[#18202c] hover:text-white cursor-pointer"
+              >
+                <Bug className="h-3.5 w-3.5 text-emerald-400" />
+                Debug
+              </button>
               <PWAInstallButton variant="subtle" />
             </div>
           </div>
         </footer>
       )}
+
+      {/* Floating Debug Toggle */}
+      {!debugOpen && (
+        <button
+          onClick={() => setDebugOpen(true)}
+          title="Open Debug Inspector (Ctrl+Shift+D)"
+          className="fixed bottom-4 right-4 z-40 inline-flex items-center gap-1.5 rounded-lg border border-[#2a3849] bg-[#121821]/92 px-3 py-2 text-xs font-medium text-slate-200 shadow-lg backdrop-blur-sm transition-colors hover:border-emerald-500/60 hover:text-white cursor-pointer"
+        >
+          <Bug className="h-3.5 w-3.5 text-emerald-400" />
+          Debug
+        </button>
+      )}
+
+      <DebugPanel
+        open={debugOpen}
+        onClose={() => setDebugOpen(false)}
+        engineRef={activeEngineRef}
+        season={season}
+        storageKey={STORAGE_KEY}
+        onResetStorage={() => {
+          try {
+            localStorage.removeItem(STORAGE_KEY);
+          } catch {
+            // ignore
+          }
+          setSeason(createNewSeason('ars', 'Pro', 3));
+        }}
+        isOnline={isOnline}
+        activeView={isPlayingMatch ? 'live-match' : view}
+      />
 
       {!isOnline && (
         <div className="fixed bottom-4 left-4 z-50 rounded-lg border border-amber-500/40 bg-[#121821] px-3.5 py-2 text-xs font-medium text-amber-300">
