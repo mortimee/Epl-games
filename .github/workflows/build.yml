@@ -1,4 +1,4 @@
-name: Build and Verify Touchline
+name: Build Touchline Debug APK
 
 on:
   push:
@@ -8,17 +8,26 @@ on:
   workflow_dispatch:
 
 jobs:
-  build:
+  build-android-debug-apk:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
+      - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
           node-version: 22
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
 
       - name: Install dependencies
         run: |
@@ -31,12 +40,56 @@ jobs:
       - name: Type check
         run: npm run lint
 
-      - name: Build installable PWA bundle
+      - name: Build web bundle with source maps
         run: npm run build
 
-      - name: Upload dist artifact
+      - name: Generate and sync Capacitor Android project
+        run: |
+          if [ ! -d android ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Apply Touchline launcher icons
+        run: |
+          if [ -f public/pwa-512x512.png ]; then
+            for dir in android/app/src/main/res/mipmap-mdpi android/app/src/main/res/mipmap-hdpi android/app/src/main/res/mipmap-xhdpi android/app/src/main/res/mipmap-xxhdpi android/app/src/main/res/mipmap-xxxhdpi; do
+              if [ -d "$dir" ]; then
+                rm -f "$dir/ic_launcher.webp" "$dir/ic_launcher_round.webp" "$dir/ic_launcher_foreground.webp"
+                cp public/pwa-512x512.png "$dir/ic_launcher.png"
+                cp public/pwa-512x512.png "$dir/ic_launcher_round.png"
+                if [ -f public/pwa-maskable-512x512.png ]; then
+                  cp public/pwa-maskable-512x512.png "$dir/ic_launcher_foreground.png"
+                else
+                  cp public/pwa-512x512.png "$dir/ic_launcher_foreground.png"
+                fi
+              fi
+            done
+          fi
+
+      - name: Install required Android SDK platform & build-tools
+        run: |
+          SDK_VER=$(grep -Eo "compileSdkVersion\s*=\s*[0-9]+" android/variables.gradle | grep -Eo "[0-9]+" | head -n1)
+          SDK_VER=${SDK_VER:-35}
+          echo "Detected compileSdkVersion: $SDK_VER"
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platforms;android-${SDK_VER}" "build-tools;${SDK_VER}.0.0" || sdkmanager "platforms;android-${SDK_VER}"
+
+      - name: Build Android Debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Copy and rename Debug APK
+        run: |
+          mkdir -p apk-output
+          cp android/app/build/outputs/apk/debug/app-debug.apk apk-output/Touchline-debug.apk
+          ls -lh apk-output/
+
+      - name: Upload Touchline Debug APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: touchline-web-app
-          path: dist/
-          retention-days: 14
+          name: Touchline-debug-apk
+          path: apk-output/Touchline-debug.apk
+          retention-days: 30
