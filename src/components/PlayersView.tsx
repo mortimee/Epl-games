@@ -6,6 +6,7 @@ import { EPL_PLAYERS } from '../data/eplPlayers';
 import { getMergedPlayerStats } from '../utils/seasonEngine';
 import { ClubCrest } from './ClubCrest';
 import { AttributeRadar } from './AttributeRadar';
+import { PlayerAvatar } from './PlayerAvatar';
 
 interface PlayersViewProps {
   playerDeltas: Record<string, LivePlayerDelta>;
@@ -202,9 +203,14 @@ export const PlayersView: React.FC<PlayersViewProps> = ({
                 className="border-b border-[#1b2430] last:border-b-0 hover:bg-[#18202c] cursor-pointer transition-colors"
               >
                 <td className="py-2.5 pl-4 pr-3">
-                  <div className="font-medium text-white">{player.name}</div>
-                  <div className="text-[11px] text-slate-400">
-                    {player.nationality} · Age {player.age} · {player.preferredFoot} foot
+                  <div className="flex items-center gap-3">
+                    <PlayerAvatar player={player} club={club} size={32} />
+                    <div>
+                      <div className="font-medium text-white">{player.name}</div>
+                      <div className="text-[11px] text-slate-400">
+                        {player.nationality} · Age {player.age} · {player.preferredFoot} foot
+                      </div>
+                    </div>
                   </div>
                 </td>
                 <td className="py-2.5 px-2">
@@ -257,12 +263,13 @@ export const PlayersView: React.FC<PlayersViewProps> = ({
           >
             <div className="flex items-start justify-between gap-4 border-b border-[#232f3e] pb-4">
               <div className="flex items-center gap-4">
-                <ClubCrest club={activeClub} size={52} />
+                <PlayerAvatar player={activePlayer} club={activeClub} size={72} />
                 <div>
-                  <div className="text-xs text-slate-400">
-                    {activeClub.name} · #{activePlayer.number} · {activePlayer.detailedPos}
+                  <div className="flex items-center gap-1.5 text-xs text-slate-400">
+                    <ClubCrest club={activeClub} size={18} />
+                    <span>{activeClub.name} · #{activePlayer.number} · {activePlayer.detailedPos}</span>
                   </div>
-                  <h2 className="font-display text-3xl font-bold text-white">
+                  <h2 className="mt-1 font-display text-3xl font-bold text-white">
                     {activePlayer.name}
                   </h2>
                   <div className="mt-0.5 text-xs text-slate-300">

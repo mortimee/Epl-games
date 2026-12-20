@@ -23,6 +23,7 @@ import {
   PITCH_W,
 } from '../engine/matchEngine';
 import { ClubCrest } from './ClubCrest';
+import { PlayerAvatar } from './PlayerAvatar';
 import { soundEngine } from '../audio/soundEngine';
 
 interface LiveMatchViewProps {
@@ -432,12 +433,19 @@ export const LiveMatchView: React.FC<LiveMatchViewProps> = ({
                   {motm && (
                     <div className="mt-4 flex items-center justify-between border-y border-[#232f3e] py-3 text-xs">
                       <span className="text-slate-400">Player of the Match</span>
-                      <span className="font-medium text-white">
-                        {motm.player.name}
-                        <span className="ml-2 font-mono text-amber-400 tabular-nums">
-                          {motm.contrib.rating.toFixed(1)}
+                      <div className="flex items-center gap-2.5">
+                        <PlayerAvatar
+                          player={motm.player}
+                          club={motm.player.clubId === homeClub.id ? homeClub : awayClub}
+                          size={28}
+                        />
+                        <span className="font-medium text-white">
+                          {motm.player.name}
+                          <span className="ml-2 font-mono text-amber-400 tabular-nums">
+                            {motm.contrib.rating.toFixed(1)}
+                          </span>
                         </span>
-                      </span>
+                      </div>
                     </div>
                   )}
 

@@ -20,6 +20,8 @@ import { SeasonView } from './components/SeasonView';
 import { ClubsView } from './components/ClubsView';
 import { PlayersView } from './components/PlayersView';
 import { PenaltyShootoutView } from './components/PenaltyShootoutView';
+import { PWAInstallButton } from './components/PWAInstallButton';
+import { useOnlineStatus } from './hooks/useOnlineStatus';
 
 const STORAGE_KEY = 'touchline_epl_season_v1';
 
@@ -47,6 +49,7 @@ const NAV_ITEMS: { id: AppView; label: string }[] = [
 ];
 
 export default function App() {
+  const isOnline = useOnlineStatus();
   const [view, setView] = useState<AppView>('match');
   const [season, setSeason] = useState<SeasonSave>(loadInitialSeason);
   const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null);
@@ -284,9 +287,18 @@ export default function App() {
         <footer className="mt-16 border-t border-[#1c2633] py-6">
           <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center justify-between gap-4 px-4 text-xs text-slate-500 sm:px-6">
             <span>Touchline · English Premier League Football Game</span>
-            <span>Progress saved locally in your browser</span>
+            <div className="flex items-center gap-4">
+              <span className="hidden sm:inline">Progress saved locally in your browser</span>
+              <PWAInstallButton variant="subtle" />
+            </div>
           </div>
         </footer>
+      )}
+
+      {!isOnline && (
+        <div className="fixed bottom-4 left-4 z-50 rounded-lg border border-amber-500/40 bg-[#121821] px-3.5 py-2 text-xs font-medium text-amber-300">
+          Offline mode — cached data active
+        </div>
       )}
     </div>
   );

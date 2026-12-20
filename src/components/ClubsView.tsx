@@ -5,6 +5,7 @@ import { EPL_CLUBS } from '../data/eplClubs';
 import { getClubPlayers } from '../data/eplPlayers';
 import { getMergedPlayerStats } from '../utils/seasonEngine';
 import { ClubCrest } from './ClubCrest';
+import { PlayerAvatar } from './PlayerAvatar';
 
 interface ClubsViewProps {
   playerDeltas: Record<string, LivePlayerDelta>;
@@ -124,9 +125,14 @@ export const ClubsView: React.FC<ClubsViewProps> = ({
                   >
                     <td className="py-2.5 pl-4 pr-2 font-mono text-slate-500 tabular-nums">{p.number}</td>
                     <td className="py-2.5 px-3">
-                      <div className="font-medium text-white">{p.name}</div>
-                      <div className="text-[11px] text-slate-400">
-                        {p.nationality} · Age {p.age} · €{p.marketValueM}M
+                      <div className="flex items-center gap-3">
+                        <PlayerAvatar player={p} club={selectedClub} size={30} />
+                        <div>
+                          <div className="font-medium text-white">{p.name}</div>
+                          <div className="text-[11px] text-slate-400">
+                            {p.nationality} · Age {p.age} · €{p.marketValueM}M
+                          </div>
+                        </div>
                       </div>
                     </td>
                     <td className="py-2.5 px-2 font-mono text-slate-300">{p.detailedPos}</td>

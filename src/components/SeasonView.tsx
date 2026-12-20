@@ -10,6 +10,7 @@ import { CLUB_BY_ID, EPL_CLUBS } from '../data/eplClubs';
 import { EPL_PLAYERS } from '../data/eplPlayers';
 import { getMergedPlayerStats, sortStandings } from '../utils/seasonEngine';
 import { ClubCrest } from './ClubCrest';
+import { PlayerAvatar } from './PlayerAvatar';
 
 interface SeasonViewProps {
   season: SeasonSave;
@@ -472,7 +473,7 @@ export const SeasonView: React.FC<SeasonViewProps> = ({
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <span className="font-mono text-slate-500 w-5 tabular-nums">{i + 1}</span>
-                      <ClubCrest club={club} size={20} />
+                      <PlayerAvatar player={player} club={club} size={30} />
                       <div className="min-w-0">
                         <div className="truncate font-medium text-white">{player.name}</div>
                         <div className="text-[11px] text-slate-400">
@@ -506,7 +507,7 @@ export const SeasonView: React.FC<SeasonViewProps> = ({
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <span className="font-mono text-slate-500 w-5 tabular-nums">{i + 1}</span>
-                      <ClubCrest club={club} size={20} />
+                      <PlayerAvatar player={player} club={club} size={30} />
                       <div className="min-w-0">
                         <div className="truncate font-medium text-white">{player.name}</div>
                         <div className="text-[11px] text-slate-400">

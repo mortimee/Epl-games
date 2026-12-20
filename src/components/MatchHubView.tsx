@@ -8,8 +8,11 @@ import {
   Mentality,
 } from '../types/football';
 import { CLUB_BY_ID, EPL_CLUBS } from '../data/eplClubs';
-import { getClubStartingXI } from '../data/eplPlayers';
+import { EPL_PLAYERS, getClubStartingXI } from '../data/eplPlayers';
+import { PLAYER_PORTRAITS } from '../data/playerPortraits';
 import { ClubCrest } from './ClubCrest';
+import { PlayerAvatar } from './PlayerAvatar';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface MatchHubViewProps {
   defaultHomeId: string;
@@ -118,6 +121,7 @@ export const MatchHubView: React.FC<MatchHubViewProps> = ({
                 <Tv className="h-4 w-4" />
                 Watch AI Sim
               </button>
+              <PWAInstallButton variant="hero" />
             </div>
           </div>
 
@@ -216,6 +220,51 @@ export const MatchHubView: React.FC<MatchHubViewProps> = ({
         </div>
       </section>
 
+      {/* Featured Premier League Star Faces */}
+      <section className="mt-8">
+        <div className="flex items-end justify-between gap-4">
+          <div>
+            <h2 className="font-display text-2xl font-bold text-white">Featured Stars</h2>
+            <p className="text-xs text-slate-400 mt-0.5">Select any player to view full attributes and season statistics</p>
+          </div>
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          {Object.keys(PLAYER_PORTRAITS).map((playerId) => {
+            const p = EPL_PLAYERS.find((pl) => pl.id === playerId);
+            if (!p) return null;
+            const c = CLUB_BY_ID[p.clubId];
+            return (
+              <button
+                key={p.id}
+                onClick={() => onInspectPlayer(p.id)}
+                className="group overflow-hidden rounded-xl border border-[#232f3e] bg-[#121821] text-left transition-colors hover:border-emerald-500/50 cursor-pointer"
+              >
+                <div className="relative aspect-square w-full overflow-hidden bg-[#18202c]">
+                  <img
+                    src={PLAYER_PORTRAITS[p.id]}
+                    alt={`${p.name} portrait`}
+                    referrerPolicy="no-referrer"
+                    className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0b0f14] via-transparent to-transparent" />
+                  <span className="absolute bottom-2 right-2 font-mono text-sm font-semibold text-emerald-400 tabular-nums">
+                    {p.overall}
+                  </span>
+                </div>
+                <div className="p-3">
+                  <div className="truncate text-sm font-semibold text-white group-hover:text-emerald-400 transition-colors">
+                    {p.shortName}
+                  </div>
+                  <div className="mt-0.5 text-[11px] text-slate-400 truncate">
+                    {c.shortName} · {p.detailedPos}
+                  </div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
       {/* Key Matchup Stars Comparison */}
       <section className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
         {[
@@ -247,11 +296,14 @@ export const MatchHubView: React.FC<MatchHubViewProps> = ({
                   onClick={() => onInspectPlayer(p.id)}
                   className="flex w-full items-center justify-between py-2.5 text-left text-xs hover:bg-[#18202c] px-2 -mx-2 rounded transition-colors cursor-pointer"
                 >
-                  <div>
-                    <span className="font-medium text-white">{p.name}</span>
-                    <span className="ml-2 text-slate-400">
-                      #{p.number} · {p.detailedPos}
-                    </span>
+                  <div className="flex items-center gap-3">
+                    <PlayerAvatar player={p} club={club} size={34} />
+                    <div>
+                      <div className="font-medium text-white">{p.name}</div>
+                      <div className="text-[11px] text-slate-400">
+                        #{p.number} · {p.detailedPos}
+                      </div>
+                    </div>
                   </div>
                   <div className="flex items-center gap-4 font-mono tabular-nums">
                     <span className="text-slate-400">

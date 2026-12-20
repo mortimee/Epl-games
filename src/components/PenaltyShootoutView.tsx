@@ -4,6 +4,7 @@ import { Club, MEDIA_ASSETS, Player } from '../types/football';
 import { EPL_CLUBS } from '../data/eplClubs';
 import { getClubStartingXI } from '../data/eplPlayers';
 import { ClubCrest } from './ClubCrest';
+import { PlayerAvatar } from './PlayerAvatar';
 import { soundEngine } from '../audio/soundEngine';
 
 interface PenaltyShootoutViewProps {
@@ -371,10 +372,11 @@ export const PenaltyShootoutView: React.FC<PenaltyShootoutViewProps> = ({
                 <div className="space-y-1.5">
                   {homeTakers.map((p, idx) => (
                     <div key={p.id} className="flex items-center justify-between text-xs border-b border-[#1c2633] pb-1.5 last:border-b-0">
-                      <span className="text-slate-200">
-                        <span className="font-mono text-slate-500 mr-2">{idx + 1}.</span>
-                        {p.name}
-                      </span>
+                      <div className="flex items-center gap-2.5 text-slate-200">
+                        <span className="font-mono text-slate-500 w-4">{idx + 1}.</span>
+                        <PlayerAvatar player={p} club={homeClub} size={24} />
+                        <span>{p.name}</span>
+                      </div>
                       <span className="font-mono text-emerald-400 tabular-nums">
                         {p.attributes.shooting} SHO
                       </span>
